@@ -84,8 +84,6 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
 .checkout-kicker { margin: 0 0 8px; color: var(--checkout-green-muted); font-size: 11px; font-weight: 700; }
 .checkout-title h1 { min-width: 0; overflow-wrap: break-word; text-wrap: balance; margin: 0; font-size: clamp(29px, 4vw, 42px); letter-spacing: -2px; line-height: 1.08; }
 .checkout-title p:last-child { margin: 12px 0 0; color: var(--checkout-muted); font-size: 14px; }
-.local-chip { display: flex; align-items: center; gap: 8px; padding: 8px 12px; border: 1px solid var(--checkout-line); border-radius: 30px; background: var(--checkout-white); color: var(--checkout-green-muted); font-size: 11px; white-space: nowrap; }
-.local-chip span { width: 7px; height: 7px; background: var(--checkout-green-marker); border-radius: 50%; box-shadow: 0 0 0 4px var(--checkout-green-wash); }
 .checkout-notice, .checkout-error {
   display: flex; align-items: center; gap: 12px; margin-bottom: 24px; padding: 12px 16px;
   border: 1px solid var(--checkout-green-line); border-radius: 8px; background: var(--checkout-green-wash); color: var(--checkout-green);
@@ -234,7 +232,6 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
   .checkout-title { align-items: flex-start; padding: 32px 0 16px; }
   .checkout-title h1 { font-size: 29px; letter-spacing: -1.3px; }
   .checkout-title p:last-child { max-width: 260px; font-size: 12px; }
-  .local-chip { padding: 8px 8px; font-size: 9px; }
   .checkout-notice { align-items: flex-start; padding: 12px; }
   .checkout-notice p { font-size: 11px; }
   .checkout-layout { grid-template-columns: minmax(0, 1fr); grid-template-areas: "summary" "main"; }
@@ -255,7 +252,6 @@ button, a, input { -webkit-tap-highlight-color: transparent; }
   .checkout-stepper { gap: 4px; font-size: 8px; }
   .checkout-stepper i { width: 18px; height: 18px; }
   .step-line { width: 5px; }
-  .local-chip { display: none; }
   .field-grid { grid-template-columns: minmax(0, 1fr); }
   .wide-field { grid-column: auto; }
   .confirmation-details span { flex-direction: column; gap: 4px; }
