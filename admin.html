@@ -1,0 +1,95 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#102a25">
+  <title>Volt Admin — Store management</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="admin.css">
+  <script src="admin.js" defer></script>
+</head>
+<body>
+  <div class="admin-shell">
+    <aside class="sidebar">
+      <a class="brand" href="index.html"><strong>volt.</strong><span class="brand-light">ADMIN</span></a>
+      <div class="store-chip"><span class="store-dot"></span><span><b>Volt Store</b><small>Kenya · KES</small></span><span class="chip-menu">⌄</span></div>
+      <div class="nav-caption">WORKSPACE</div>
+      <nav class="side-nav" aria-label="Admin sections">
+        <button class="nav-item active" data-view="overview"><span class="nav-icon">◫</span>Overview</button>
+        <button class="nav-item" data-view="products"><span class="nav-icon">▦</span>Products<span class="nav-count" id="product-count">4</span></button>
+        <button class="nav-item" data-view="inventory"><span class="nav-icon">▤</span>Inventory<span class="nav-alert" id="low-stock-count">0</span></button>
+        <button class="nav-item" data-view="sales"><span class="nav-icon">↗</span>Sales</button>
+      </nav>
+      <div class="sidebar-bottom">
+        <div class="sidebar-tip"><span>✦</span><strong>Store control, made simple.</strong><p>Keep your catalog tidy and your stock moving.</p></div>
+        <a href="index.html" class="storefront-link"><span>↖</span> Back to storefront</a>
+        <div class="admin-profile"><span class="avatar">V</span><span><b>Store admin</b><small>Local workspace</small></span><span class="profile-dots">···</span></div>
+      </div>
+    </aside>
+
+    <main class="admin-main">
+      <header class="topbar">
+        <div class="breadcrumbs">Volt Store <span>/</span> <b id="crumb">Overview</b></div>
+        <div class="top-actions"><span class="today" id="today"></span><label class="export-button import-button" for="import-data"><span>↑</span> Import backup</label><input id="import-data" class="file-input" type="file" accept="application/json,.json"><button class="export-button" id="export-data"><span>↓</span> Export backup</button><a class="preview-button" href="index.html" target="_blank" rel="noreferrer">View storefront <span>↗</span></a></div>
+      </header>
+      <div class="local-notice"><span>ⓘ</span><p><strong>Local admin workspace.</strong> Changes are saved in this browser only; this static demo has no sign-in, shared database sync, or live checkout connection.</p></div>
+      <section id="view-root" class="view-root" aria-live="polite"></section>
+    </main>
+  </div>
+
+  <dialog id="product-dialog" class="admin-dialog">
+    <form id="product-form">
+      <div class="dialog-heading"><div><span class="overline">CATALOG</span><h2 id="product-dialog-title">Add product</h2></div><button class="close-dialog" type="button" data-close-dialog aria-label="Close">×</button></div>
+      <input type="hidden" name="id">
+      <div class="form-grid">
+        <label class="field wide">Product name<input name="name" required maxlength="100" placeholder="e.g. 55-inch OLED smart TV"></label>
+        <label class="field">SKU<input name="sku" required maxlength="40" placeholder="VOLT-TV-055"></label>
+        <label class="field">Category<select name="category" required><option>Refrigerators</option><option>Televisions</option><option>iPhones</option><option>Laptops</option></select></label>
+        <label class="field">Price (KSh)<input name="price" type="number" min="1" step="1" required></label>
+        <label class="field">Compare-at price (KSh)<input name="compareAt" type="number" min="0" step="1"></label>
+        <label class="field">Stock quantity<input name="stock" type="number" min="0" step="1" required></label>
+        <label class="field">Low-stock alert at<input name="lowStock" type="number" min="0" step="1" required></label>
+        <label class="field wide">Image path or URL<input name="image" maxlength="300" placeholder="assets/tv.jpg"></label>
+        <label class="field wide">Short description<input name="description" maxlength="180" placeholder="Key specs shown in the catalog"></label>
+        <label class="field wide">Product badge<input name="badge" maxlength="40" placeholder="Bestseller, New arrival…"></label>
+        <label class="check-field wide"><input name="featured" type="checkbox"> Feature this product in the storefront</label>
+      </div>
+      <div class="dialog-error" role="alert"></div>
+      <div class="dialog-actions"><button class="button-quiet" type="button" data-close-dialog>Cancel</button><button class="button-primary" type="submit">Save product</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="stock-dialog" class="admin-dialog compact-dialog">
+    <form id="stock-form">
+      <div class="dialog-heading"><div><span class="overline">INVENTORY</span><h2>Adjust stock</h2></div><button class="close-dialog" type="button" data-close-dialog aria-label="Close">×</button></div>
+      <label class="field">Product<select name="product" required></select></label>
+      <label class="field">Change quantity<input name="change" type="number" step="1" required placeholder="Use a minus sign to remove stock"></label>
+      <label class="field">Reason<input name="reason" required maxlength="100" placeholder="Delivery received, correction…"></label>
+      <div class="dialog-error" role="alert"></div>
+      <div class="dialog-actions"><button class="button-quiet" type="button" data-close-dialog>Cancel</button><button class="button-primary" type="submit">Save adjustment</button></div>
+    </form>
+  </dialog>
+
+  <dialog id="sale-dialog" class="admin-dialog compact-dialog">
+    <form id="sale-form">
+      <div class="dialog-heading"><div><span class="overline">SALES</span><h2>Record a sale</h2></div><button class="close-dialog" type="button" data-close-dialog aria-label="Close">×</button></div>
+      <label class="field">Customer name<input name="customer" required maxlength="100" placeholder="Customer name"></label>
+      <label class="field">Email or phone<input name="contact" maxlength="120" placeholder="Optional contact details"></label>
+      <label class="field">Product<select name="product" required></select></label>
+      <div class="form-grid compact-grid">
+        <label class="field">Quantity<input name="quantity" type="number" min="1" step="1" value="1" required></label>
+        <label class="field">Payment method<select name="method" required><option>M-Pesa</option><option>Bank transfer</option></select></label>
+      </div>
+      <label class="field">Payment status<select name="payment" required><option>Paid</option><option>Pending</option></select></label>
+      <div class="sale-total">Sale total <strong id="sale-total">KSh 0</strong></div>
+      <div class="dialog-error" role="alert"></div>
+      <div class="dialog-actions"><button class="button-quiet" type="button" data-close-dialog>Cancel</button><button class="button-primary" type="submit">Record sale</button></div>
+    </form>
+  </dialog>
+
+  <div id="toast" class="admin-toast" role="status" aria-live="polite"></div>
+</body>
+</html>

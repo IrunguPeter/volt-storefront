@@ -1,10 +1,41 @@
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
 
-const topbar = $(".topbar");
 const header = $(".header");
 const bagLink = $$(".nav-actions a").find((link) => link.textContent.includes("Bag"));
 let bagCount = 0;
+
+function escapeHtml(value = "") {
+  return String(value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function syncLocalCatalog() {
+  try {
+    const saved = localStorage.getItem("volt-admin-state-v1");
+    if (!saved) return;
+    const catalog = JSON.parse(saved);
+    if (catalog.version !== 1 || !Array.isArray(catalog.products)) return;
+    const products = catalog.products.filter((product) => product.active);
+    const grid = $(".product-grid");
+    if (!grid) return;
+    const format = (amount) => `KSh ${new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 }).format(Number(amount) || 0)}`;
+    grid.innerHTML = products.map((product) => `<article class="product-card" data-category="${escapeHtml(product.category)}" data-stock="${Number(product.stock) || 0}">
+      <div class="badge">${escapeHtml(product.badge || "Everyday essential")}</div>
+      <button class="heart" aria-label="Favorite">♡</button>
+      <div class="product-image"><img src="${escapeHtml(product.image || "assets/hero.jpg")}" alt="${escapeHtml(product.name)}"></div>
+      <div class="rating">★★★★<b>★</b> <span>4.8</span></div>
+      <h3>${escapeHtml(product.name)}</h3>
+      <div class="spec">${escapeHtml(product.description || product.sku)}</div>
+      <div class="price-row"><strong>${format(product.price)}</strong>${product.compareAt ? `<del>${format(product.compareAt)}</del>` : ""}<button ${Number(product.stock) > 0 ? "" : "disabled"} aria-label="Add ${escapeHtml(product.name)} to bag">${Number(product.stock) > 0 ? "+" : "×"}</button></div>
+    </article>`).join("");
+  } catch (error) {
+    console.error("Could not load the locally managed catalog.", error);
+  }
+}
+
+syncLocalCatalog();
 
 // Keep the original proportions while making the header feel responsive in use.
 let previousY = window.scrollY;
@@ -35,10 +66,10 @@ hero?.addEventListener("pointerleave", () => {
 const filterButtons = $$(".filter-row button");
 const productCards = $$(".product-card");
 const categoryMap = {
-  Refrigerators: 0,
-  TVs: 1,
-  iPhones: 2,
-  Laptops: 3
+  Refrigerators: "Refrigerators",
+  TVs: "Televisions",
+  iPhones: "iPhones",
+  Laptops: "Laptops"
 };
 
 filterButtons.forEach((button) => {
@@ -47,8 +78,8 @@ filterButtons.forEach((button) => {
     button.classList.add("active");
 
     const label = button.textContent.trim();
-    productCards.forEach((card, index) => {
-      const shouldShow = label === "All favorites" || categoryMap[label] === index;
+    productCards.forEach((card) => {
+      const shouldShow = label === "All favorites" || categoryMap[label] === card.dataset.category;
       card.classList.toggle("card-hidden", !shouldShow);
       if (shouldShow) card.animate(
         [{ opacity: 0, transform: "translateY(12px) scale(.98)" }, { opacity: 1, transform: "none" }],
