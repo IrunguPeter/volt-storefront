@@ -151,10 +151,22 @@ function statusPill(status) {
   return `<span class="status ${className}">${escapeHtml(status)}</span>`;
 }
 
+function orderItemSummary(order) {
+  const items = Array.isArray(order.items) && order.items.length
+    ? order.items
+    : [{ productId: order.productId, quantity: order.quantity, unitPrice: order.unitPrice }];
+  return items.map((item) => {
+    const product = state.products.find((entry) => entry.id === item.productId);
+    const name = item.name || product?.name || "Archived product";
+    return `${name} × ${item.quantity}`;
+  }).join(", ");
+}
+
 function orderRows(orders, withControls = false) {
   if (!orders.length) return "";
   return orders.map((order) => {
-    const product = state.products.find((item) => item.id === order.productId);
+    const orderItems = Array.isArray(order.items) && order.items.length ? order.items : null;
+    const itemCount = orderItems?.reduce((sum, item) => sum + item.quantity, 0) || order.quantity;
     const statusCell = withControls
       ? `<select class="inline-select status-select" data-order-status="${escapeHtml(order.id)}" aria-label="Order status for ${escapeHtml(order.id)}">${orderStatuses.map((status) => `<option ${status === order.status ? "selected" : ""}>${status}</option>`).join("")}</select>`
       : statusPill(order.status);
@@ -163,8 +175,8 @@ function orderRows(orders, withControls = false) {
       : statusPill(order.paymentStatus);
     return `<tr>
       <td><b>${escapeHtml(order.number)}</b><small class="table-sub">${escapeHtml(localDate(order.createdAt))}</small></td>
-      <td><b>${escapeHtml(order.customer)}</b><small class="table-sub">${escapeHtml(order.contact || "No contact provided")}</small></td>
-      <td>${escapeHtml(product?.name || "Archived product")} <small class="table-sub">${order.quantity} × ${formatKsh(order.unitPrice)}</small></td>
+      <td><b>${escapeHtml(order.customer)}</b><small class="table-sub">${escapeHtml(order.contact || "No contact provided")}</small>${order.address ? `<small class="table-sub">${escapeHtml([order.address.street, order.address.city, order.address.county].filter(Boolean).join(", "))}</small>` : ""}</td>
+      <td><b>${itemCount} ${itemCount === 1 ? "item" : "items"}</b><small class="table-sub">${escapeHtml(orderItemSummary(order))}</small></td>
       <td>${formatKsh(order.total)}</td>
       <td><span class="pill-method">${escapeHtml(order.method)}</span></td>
       <td>${paymentCell}</td><td>${statusCell}</td>
@@ -221,8 +233,7 @@ function renderOverview() {
       <section class="panel"><div class="panel-head"><div><h2>Stock to watch</h2><p>At or below your low-stock threshold</p></div><button class="text-button" data-view="inventory">Inventory →</button></div><div class="low-list">${lowRows || emptyState("All stocked up", "Nothing is at the low-stock limit.")}</div></section>
     </div>
     <section class="panel table-panel"><div class="panel-head"><div><h2>Recent orders</h2><p>Latest sales activity</p></div><button class="text-button" data-view="sales">All orders →</button></div>${recentOrders.length ? `<div class="table-wrap"><table class="data-table"><thead><tr><th>ORDER</th><th>CUSTOMER</th><th>ITEM</th><th>TOTAL</th><th>PAYMENT</th><th>FULFILMENT</th></tr></thead><tbody>${recentOrders.map((order) => {
-      const product = state.products.find((item) => item.id === order.productId);
-      return `<tr><td><b>${escapeHtml(order.number)}</b><small class="table-sub">${escapeHtml(localDate(order.createdAt))}</small></td><td>${escapeHtml(order.customer)}</td><td>${escapeHtml(product?.name || "Archived product")}</td><td>${formatKsh(order.total)}</td><td>${statusPill(order.paymentStatus)}</td><td>${statusPill(order.status)}</td></tr>`;
+      return `<tr><td><b>${escapeHtml(order.number)}</b><small class="table-sub">${escapeHtml(localDate(order.createdAt))}</small></td><td>${escapeHtml(order.customer)}</td><td>${escapeHtml(orderItemSummary(order))}</td><td>${formatKsh(order.total)}</td><td>${statusPill(order.paymentStatus)}</td><td>${statusPill(order.status)}</td></tr>`;
     }).join("")}</tbody></table></div>` : emptyState("No orders yet", "Record a sale when you have a confirmed order.")}</section>`;
 }
 
@@ -273,8 +284,7 @@ function renderInventory() {
 
 function renderSales() {
   const filtered = [...state.orders].sort((a, b) => b.createdAt.localeCompare(a.createdAt)).filter((order) => {
-    const product = state.products.find((item) => item.id === order.productId);
-    return `${order.number} ${order.customer} ${order.contact} ${product?.name || ""}`.toLowerCase().includes(salesQuery.toLowerCase());
+    return `${order.number} ${order.customer} ${order.contact} ${orderItemSummary(order)}`.toLowerCase().includes(salesQuery.toLowerCase());
   });
   const paid = paidOrders();
   const pendingPayments = state.orders.filter((order) => order.paymentStatus === "Pending" && order.status !== "Cancelled");
@@ -286,7 +296,7 @@ function renderSales() {
       ${metric("Payment due", formatKsh(totalRevenue(pendingPayments)), `${pendingPayments.length} pending payments`, "◷")}
     </div>
     <section class="panel"><div class="toolbar"><div class="toolbar-left"><label class="search-field"><span>⌕</span><input id="sales-search" type="search" value="${escapeHtml(salesQuery)}" placeholder="Search order or customer"></label></div><div class="toolbar-right"><span class="page-kicker">AVERAGE PAID ORDER ${formatKsh(average)}</span></div></div>${orderTable(filtered, true)}</section>
-    <p class="sales-disclaimer">Sales entered here are recorded locally for tracking. They are not connected to a live checkout or M-Pesa/bank payment service.</p>`;
+    <p class="sales-disclaimer">Storefront orders and sales are saved locally for tracking. No live M-Pesa or bank payment service is connected.</p>`;
 }
 
 function render() {
@@ -513,6 +523,11 @@ function validBackupState(candidate) {
     && typeof order.customer === "string" && typeof order.productId === "string"
     && Number.isInteger(order.quantity) && order.quantity > 0
     && Number.isInteger(order.total) && order.total >= 0
+    && (order.items === undefined || (Array.isArray(order.items) && order.items.length > 0
+      && order.items.every((item) => item && typeof item.productId === "string"
+        && Number.isInteger(item.quantity) && item.quantity > 0
+        && Number.isInteger(item.unitPrice) && item.unitPrice >= 0
+        && Number.isInteger(item.total) && item.total >= 0)))
     && paymentStatuses.includes(order.paymentStatus) && orderStatuses.includes(order.status)
   );
   const validMovements = candidate.movements.every((movement) =>
@@ -549,11 +564,17 @@ function updateOrderStatus(order, nextStatus, select) {
     notify("Cancelled orders cannot be reopened in this local workspace.", true);
     return;
   }
-  const product = state.products.find((item) => item.id === order.productId);
-  if (nextStatus === "Cancelled" && order.status !== "Cancelled" && order.stockReserved && product) {
-    product.stock += order.quantity;
+  const orderItems = Array.isArray(order.items) && order.items.length
+    ? order.items
+    : [{ productId: order.productId, quantity: order.quantity }];
+  if (nextStatus === "Cancelled" && order.status !== "Cancelled" && order.stockReserved) {
+    orderItems.forEach((item) => {
+      const product = state.products.find((entry) => entry.id === item.productId);
+      if (!product) return;
+      product.stock += item.quantity;
+      pushMovement(product, item.quantity, `Cancelled order ${order.number}`);
+    });
     order.stockReserved = false;
-    pushMovement(product, order.quantity, `Cancelled order ${order.number}`);
   }
   order.status = nextStatus;
   persist("Order status updated.");

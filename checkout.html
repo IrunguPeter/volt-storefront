@@ -1,0 +1,110 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f6f7f3">
+  <meta name="description" content="Review your Volt bag, choose local delivery and payment preferences, and place a browser-saved demo order.">
+  <title>Checkout | Volt</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="checkout.css">
+  <script src="checkout.js" defer></script>
+</head>
+<body>
+  <header class="checkout-header">
+    <a class="checkout-logo" href="index.html" aria-label="Volt home">volt.</a>
+    <div class="checkout-stepper" aria-label="Checkout progress">
+      <span class="step-done"><i>1</i> Bag</span><span class="step-line"></span>
+      <span class="step-current"><i>2</i> Checkout</span><span class="step-line"></span>
+      <span><i>3</i> Confirmation</span>
+    </div>
+    <a class="back-shop" href="index.html">Continue shopping <span>↗</span></a>
+  </header>
+
+  <main class="checkout-shell">
+    <div class="checkout-title">
+      <div>
+        <h1>Checkout, made simple.</h1>
+        <p>Delivery details, then choose how you’d like to pay.</p>
+      </div>
+      <div class="local-chip"><span></span> Local demo order</div>
+    </div>
+
+    <div class="checkout-notice" role="note">
+      <span class="notice-mark">i</span>
+      <p><strong>Demo checkout.</strong> No payment is collected here. Your order is saved in this browser and appears in the admin workspace as pending.</p>
+    </div>
+    <div class="checkout-error" id="checkout-error" role="alert" hidden></div>
+
+    <div class="empty-cart" id="empty-cart" hidden>
+      <div class="empty-bag">＋</div>
+      <h2>Your bag is taking a breather.</h2>
+      <p>Pick something good and it’ll be waiting here.</p>
+      <a class="primary-button" href="index.html#products">Explore the collection</a>
+    </div>
+
+    <form id="checkout-form" novalidate>
+      <div class="checkout-layout">
+        <div class="checkout-main">
+          <section class="checkout-panel delivery-panel">
+            <div class="panel-heading">
+              <span class="section-number">01</span>
+              <div><h2>Where should we deliver?</h2><p>We’ll use these details to coordinate your order.</p></div>
+            </div>
+            <div class="field-grid">
+              <label class="checkout-field"><span>Full name</span><input name="customer" autocomplete="name" required maxlength="100" placeholder="e.g. Amina Mwangi"></label>
+              <label class="checkout-field"><span>Phone number</span><input name="phone" type="tel" autocomplete="tel" inputmode="tel" required maxlength="24" placeholder="+254 7XX XXX XXX"></label>
+              <label class="checkout-field wide-field"><span>Email address <small>for your order update</small></span><input name="email" type="email" autocomplete="email" required maxlength="120" placeholder="you@example.com"></label>
+              <label class="checkout-field wide-field"><span>Delivery address</span><input name="address" autocomplete="street-address" required maxlength="160" placeholder="Building, street, and area"></label>
+              <label class="checkout-field"><span>Town or city</span><input name="city" autocomplete="address-level2" required maxlength="80" placeholder="Nairobi"></label>
+              <label class="checkout-field"><span>County</span><input name="county" autocomplete="address-level1" required maxlength="80" placeholder="Nairobi County"></label>
+              <label class="checkout-field wide-field"><span>Delivery note <small>optional</small></span><input name="note" maxlength="180" placeholder="Gate code, landmark, or anything we should know"></label>
+            </div>
+          </section>
+
+          <section class="checkout-panel payment-panel">
+            <div class="panel-heading">
+              <span class="section-number">02</span>
+              <div><h2>Choose a payment method</h2><p>We’ll confirm payment details with you after the order.</p></div>
+            </div>
+            <div class="payment-options">
+              <label class="payment-option selected">
+                <input type="radio" name="method" value="M-Pesa" checked>
+                <span class="payment-icon mpesa-mark">M</span>
+                <span class="payment-copy"><strong>M-Pesa</strong><small>Pay by mobile money after confirmation</small></span>
+                <span class="radio-mark"></span>
+              </label>
+              <label class="payment-option">
+                <input type="radio" name="method" value="Bank transfer">
+                <span class="payment-icon bank-mark">↗</span>
+                <span class="payment-copy"><strong>Bank transfer</strong><small>We’ll share bank details when confirming</small></span>
+                <span class="radio-mark"></span>
+              </label>
+            </div>
+          </section>
+          <a class="return-link" href="index.html#products"><span>←</span> Return to shopping</a>
+        </div>
+
+        <aside class="order-panel">
+          <div class="order-panel-heading"><div><p class="checkout-kicker">Just for you</p><h2>Your order</h2></div><span class="item-count" id="item-count">0 items</span></div>
+          <div class="summary-items" id="summary-items" aria-live="polite"></div>
+          <div class="summary-lines">
+            <div><span>Subtotal</span><strong id="summary-subtotal">KSh 0</strong></div>
+            <div><span>Delivery</span><strong id="summary-delivery">Pending</strong></div>
+            <div class="summary-total"><span id="summary-total-label">Total</span><strong id="summary-total">KSh 0</strong></div>
+          </div>
+          <p class="delivery-note" id="delivery-note">Free delivery on orders KSh 13,000+.</p>
+          <button class="primary-button order-button" id="place-order" type="submit">Place demo order</button>
+          <p class="payment-disclaimer">No card or M-Pesa details are requested. Payment stays pending until you arrange it with Volt.</p>
+          <div class="order-trust"><span>⌁</span><span>Your order is stored only in this browser.</span></div>
+        </aside>
+      </div>
+    </form>
+
+    <section class="confirmation-panel" id="confirmation-panel" hidden aria-live="polite"></section>
+    <footer class="checkout-footer"><span>volt.</span><span>Good tech. Better everyday.</span><a href="admin.html">Admin workspace ↗</a></footer>
+  </main>
+</body>
+</html>

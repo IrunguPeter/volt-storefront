@@ -1,6 +1,10 @@
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
-const storefrontSampleExtras = [
+const storefrontProducts = [
+  { id: "p-fridge", name: "Side-by-side refrigerator", sku: "VOLT-FR-500", category: "Refrigerators", price: 110370, compareAt: 129870, stock: 12, image: "assets/fridge.jpg", badge: "Kitchen essential", description: "500L · Inverter cooling", active: true, featured: true, lowStock: 5 },
+  { id: "p-tv", name: "55” 4K OLED smart TV", sku: "VOLT-TV-55", category: "Televisions", price: 71370, compareAt: 90870, stock: 18, image: "assets/tv.jpg", badge: "Cinema at home", description: "OLED · 4K UHD · 120Hz", active: true, featured: true, lowStock: 5 },
+  { id: "p-phone", name: "iPhone 15 Pro", sku: "VOLT-PH-15P", category: "iPhones", price: 90870, compareAt: 103870, stock: 24, image: "assets/phone.jpg", badge: "Fan favorite", description: "128GB · Natural titanium", active: true, featured: true, lowStock: 5 },
+  { id: "p-laptop", name: "14” performance laptop", sku: "VOLT-LP-14", category: "Laptops", price: 116870, compareAt: 142870, stock: 9, image: "assets/laptop.jpg", badge: "Work ready play", description: "Core i7 · 16GB · 512GB SSD", active: true, featured: true, lowStock: 5 },
   { id: "p-fridge-compact", name: "90L compact refrigerator", sku: "VOLT-FR-090", category: "Refrigerators", price: 25990, compareAt: 29990, stock: 2, image: "assets/fridge-compact.jpg", badge: "Small-space pick", description: "90L · Energy efficient", active: true },
   { id: "p-tv-qled", name: "65-inch QLED 4K smart TV", sku: "VOLT-TV-65Q", category: "Televisions", price: 104990, compareAt: 119990, stock: 7, image: "assets/tv-qled.jpg", badge: "Big-screen favorite", description: "QLED · 4K UHD · 120Hz", active: true },
   { id: "p-iphone-14", name: "iPhone 14 128GB", sku: "VOLT-PH-14", category: "iPhones", price: 64990, compareAt: 74990, stock: 0, image: "assets/iphone-14.jpg", badge: "While stocks last", description: "128GB · Midnight · 5G", active: true },
@@ -9,7 +13,7 @@ const storefrontSampleExtras = [
 
 const header = $(".header");
 const bagLink = $$(".nav-actions a").find((link) => link.textContent.includes("Bag"));
-let bagCount = 0;
+const CART_KEY = "volt-cart-v1";
 
 function escapeHtml(value = "") {
   return String(value).replace(/[&<>"']/g, (char) => ({
@@ -20,12 +24,13 @@ function escapeHtml(value = "") {
 function syncLocalCatalog() {
   try {
     const saved = localStorage.getItem("volt-admin-state-v1");
-    if (!saved) return;
-    const catalog = JSON.parse(saved);
-    if (catalog.version !== 1 || !Array.isArray(catalog.products)) return;
+    const catalog = saved ? JSON.parse(saved) : { version: 1, lowStockLimit: 5, products: [], orders: [], movements: [] };
+    if (catalog.version !== 1 || !Array.isArray(catalog.products)) {
+      throw new Error("The saved product catalog is not in a supported format.");
+    }
     const existingSkus = new Set(catalog.products.map((product) => product.sku));
-    const missingSamples = storefrontSampleExtras.filter((product) => !existingSkus.has(product.sku));
-    let catalogChanged = false;
+    const missingSamples = storefrontProducts.filter((product) => !existingSkus.has(product.sku));
+    let catalogChanged = !saved;
     if (missingSamples.length) {
       catalog.products.push(...missingSamples.map((product) => ({ ...product })));
       catalogChanged = true;
@@ -50,7 +55,7 @@ function syncLocalCatalog() {
     const grid = $(".product-grid");
     if (!grid) return;
     const format = (amount) => `KSh ${new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 }).format(Number(amount) || 0)}`;
-    grid.innerHTML = products.map((product) => `<article class="product-card" data-category="${escapeHtml(product.category)}" data-stock="${Number(product.stock) || 0}">
+    grid.innerHTML = products.map((product) => `<article class="product-card" data-category="${escapeHtml(product.category)}" data-stock="${Number(product.stock) || 0}" data-sku="${escapeHtml(product.sku)}">
       <div class="badge">${escapeHtml(product.badge || "Everyday essential")}</div>
       <button class="heart" aria-label="Favorite">♡</button>
       <div class="product-image"><img src="${escapeHtml(product.image || "assets/hero.jpg")}" alt="${escapeHtml(product.name)}"></div>
@@ -65,6 +70,30 @@ function syncLocalCatalog() {
 }
 
 syncLocalCatalog();
+
+function readCart() {
+  const raw = localStorage.getItem(CART_KEY);
+  if (!raw) return [];
+  const cart = JSON.parse(raw);
+  if (!Array.isArray(cart) || cart.some((item) => typeof item.sku !== "string" || !Number.isInteger(item.quantity) || item.quantity < 1)) {
+    throw new Error("The saved shopping bag is not in a supported format.");
+  }
+  return cart;
+}
+
+function updateBagCount() {
+  try {
+    const count = readCart().reduce((sum, item) => sum + item.quantity, 0);
+    const label = $("span", bagLink);
+    if (label) label.textContent = `Bag (${count})`;
+    bagLink?.setAttribute("aria-label", `Shopping bag, ${count} ${count === 1 ? "item" : "items"}`);
+  } catch (error) {
+    console.error("Could not read the shopping bag.", error);
+    showToast("Your bag could not be loaded. Please reload the page.");
+  }
+}
+
+updateBagCount();
 
 // Keep the original proportions while making the header feel responsive in use.
 let previousY = window.scrollY;
@@ -147,14 +176,38 @@ function showToast(message) {
 
 $$(".price-row button").forEach((button) => {
   button.addEventListener("click", () => {
-    bagCount += 1;
-    if (bagLink) bagLink.innerHTML = bagLink.innerHTML.replace(/Bag \(\d+\)/, `Bag (${bagCount})`);
-    button.animate(
-      [{ transform: "scale(1)" }, { transform: "scale(.82) rotate(8deg)" }, { transform: "scale(1)" }],
-      { duration: 280, easing: "ease-out" }
-    );
     const name = $("h3", button.closest(".product-card"))?.textContent || "Item";
-    showToast(`${name} added to your bag`);
+    const sku = button.closest(".product-card")?.dataset.sku;
+    try {
+      const state = JSON.parse(localStorage.getItem("volt-admin-state-v1") || "null");
+      const product = state?.products?.find((item) => item.sku === sku);
+      if (!product || !product.active) {
+        showToast("That product is currently unavailable.");
+        return;
+      }
+      const cart = readCart();
+      const line = cart.find((item) => item.sku === sku);
+      if ((line?.quantity || 0) >= Number(product.stock)) {
+        showToast("That’s all the available stock for this item.");
+        return;
+      }
+      if (line) line.quantity += 1;
+      else cart.push({ sku, quantity: 1 });
+      localStorage.setItem(CART_KEY, JSON.stringify(cart));
+      updateBagCount();
+      button.animate(
+        [{ transform: "scale(1)" }, { transform: "scale(.78) rotate(8deg)" }, { transform: "scale(1)" }],
+        { duration: 340, easing: "cubic-bezier(.2,.8,.2,1)" }
+      );
+      bagLink?.animate(
+        [{ transform: "translateY(0)" }, { transform: "translateY(-4px) scale(1.08)" }, { transform: "translateY(0) scale(1)" }],
+        { duration: 430, easing: "cubic-bezier(.2,.8,.2,1)" }
+      );
+      showToast(`${name} added to your bag`);
+    } catch (error) {
+      console.error("Could not add this product to the shopping bag.", error);
+      showToast("Could not update your bag. Please try again.");
+    }
   });
 });
 
