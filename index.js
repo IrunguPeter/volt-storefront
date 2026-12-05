@@ -1,5 +1,11 @@
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+const storefrontSampleExtras = [
+  { id: "p-fridge-compact", name: "90L compact refrigerator", sku: "VOLT-FR-090", category: "Refrigerators", price: 25990, compareAt: 29990, stock: 2, image: "assets/fridge-compact.jpg", badge: "Small-space pick", description: "90L · Energy efficient", active: true },
+  { id: "p-tv-qled", name: "65-inch QLED 4K smart TV", sku: "VOLT-TV-65Q", category: "Televisions", price: 104990, compareAt: 119990, stock: 7, image: "assets/tv-qled.jpg", badge: "Big-screen favorite", description: "QLED · 4K UHD · 120Hz", active: true },
+  { id: "p-iphone-14", name: "iPhone 14 128GB", sku: "VOLT-PH-14", category: "iPhones", price: 64990, compareAt: 74990, stock: 0, image: "assets/iphone-14.jpg", badge: "While stocks last", description: "128GB · Midnight · 5G", active: true },
+  { id: "p-chromebook", name: "14-inch everyday Chromebook", sku: "VOLT-LP-CHR14", category: "Laptops", price: 38990, compareAt: 44990, stock: 16, image: "assets/chromebook.jpg", badge: "Student essential", description: "Intel N100 · 8GB · 128GB", active: true }
+];
 
 const header = $(".header");
 const bagLink = $$(".nav-actions a").find((link) => link.textContent.includes("Bag"));
@@ -17,6 +23,29 @@ function syncLocalCatalog() {
     if (!saved) return;
     const catalog = JSON.parse(saved);
     if (catalog.version !== 1 || !Array.isArray(catalog.products)) return;
+    const existingSkus = new Set(catalog.products.map((product) => product.sku));
+    const missingSamples = storefrontSampleExtras.filter((product) => !existingSkus.has(product.sku));
+    let catalogChanged = false;
+    if (missingSamples.length) {
+      catalog.products.push(...missingSamples.map((product) => ({ ...product })));
+      catalogChanged = true;
+    }
+    const previousSampleImages = {
+      "VOLT-FR-090": ["assets/fridge.jpg", "assets/fridge-compact.jpg"],
+      "VOLT-TV-65Q": ["assets/tv.jpg", "assets/tv-qled.jpg"],
+      "VOLT-PH-14": ["assets/phone.jpg", "assets/iphone-14.jpg"],
+      "VOLT-LP-CHR14": ["assets/laptop.jpg", "assets/chromebook.jpg"]
+    };
+    catalog.products.forEach((product) => {
+      const images = previousSampleImages[product.sku];
+      if (images && product.image === images[0]) {
+        product.image = images[1];
+        catalogChanged = true;
+      }
+    });
+    if (catalogChanged) {
+      localStorage.setItem("volt-admin-state-v1", JSON.stringify(catalog));
+    }
     const products = catalog.products.filter((product) => product.active);
     const grid = $(".product-grid");
     if (!grid) return;

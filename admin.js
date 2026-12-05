@@ -5,6 +5,12 @@ const paymentStatuses = ["Pending", "Paid", "Refunded"];
 const money = new Intl.NumberFormat("en-KE", { maximumFractionDigits: 0 });
 const $ = (selector, scope = document) => scope.querySelector(selector);
 const $$ = (selector, scope = document) => [...scope.querySelectorAll(selector)];
+const additionalSeedProducts = [
+  { id: "p-fridge-compact", name: "90L compact refrigerator", sku: "VOLT-FR-090", category: "Refrigerators", price: 25990, compareAt: 29990, stock: 2, image: "assets/fridge-compact.jpg", badge: "Small-space pick", description: "90L · Energy efficient", active: true, featured: false, lowStock: 5 },
+  { id: "p-tv-qled", name: "65-inch QLED 4K smart TV", sku: "VOLT-TV-65Q", category: "Televisions", price: 104990, compareAt: 119990, stock: 7, image: "assets/tv-qled.jpg", badge: "Big-screen favorite", description: "QLED · 4K UHD · 120Hz", active: true, featured: false, lowStock: 5 },
+  { id: "p-iphone-14", name: "iPhone 14 128GB", sku: "VOLT-PH-14", category: "iPhones", price: 64990, compareAt: 74990, stock: 0, image: "assets/iphone-14.jpg", badge: "While stocks last", description: "128GB · Midnight · 5G", active: true, featured: false, lowStock: 5 },
+  { id: "p-chromebook", name: "14-inch everyday Chromebook", sku: "VOLT-LP-CHR14", category: "Laptops", price: 38990, compareAt: 44990, stock: 16, image: "assets/chromebook.jpg", badge: "Student essential", description: "Intel N100 · 8GB · 128GB", active: true, featured: false, lowStock: 5 }
+];
 
 const seedState = () => ({
   version: 1,
@@ -13,7 +19,8 @@ const seedState = () => ({
     { id: "p-fridge", name: "Side-by-side refrigerator", sku: "VOLT-FR-500", category: "Refrigerators", price: 110370, compareAt: 129870, stock: 12, image: "assets/fridge.jpg", badge: "Kitchen essential", description: "500L · Inverter cooling", active: true, featured: true, lowStock: 5 },
     { id: "p-tv", name: "55” 4K OLED smart TV", sku: "VOLT-TV-55", category: "Televisions", price: 71370, compareAt: 90870, stock: 18, image: "assets/tv.jpg", badge: "Cinema at home", description: "OLED · 4K UHD · 120Hz", active: true, featured: true, lowStock: 5 },
     { id: "p-phone", name: "iPhone 15 Pro", sku: "VOLT-PH-15P", category: "iPhones", price: 90870, compareAt: 103870, stock: 24, image: "assets/phone.jpg", badge: "Fan favorite", description: "128GB · Natural titanium", active: true, featured: true, lowStock: 5 },
-    { id: "p-laptop", name: "14” performance laptop", sku: "VOLT-LP-14", category: "Laptops", price: 116870, compareAt: 142870, stock: 9, image: "assets/laptop.jpg", badge: "Work ready play", description: "Core i7 · 16GB · 512GB SSD", active: true, featured: true, lowStock: 5 }
+    { id: "p-laptop", name: "14” performance laptop", sku: "VOLT-LP-14", category: "Laptops", price: 116870, compareAt: 142870, stock: 9, image: "assets/laptop.jpg", badge: "Work ready play", description: "Core i7 · 16GB · 512GB SSD", active: true, featured: true, lowStock: 5 },
+    ...additionalSeedProducts.map((product) => ({ ...product }))
   ],
   orders: [],
   movements: []
@@ -40,11 +47,31 @@ function readState() {
   if (parsed?.version !== 1 || !Array.isArray(parsed.products) || !Array.isArray(parsed.orders) || !Array.isArray(parsed.movements)) {
     throw new Error("The saved admin data is not in a supported format.");
   }
+  const existingSkus = new Set(parsed.products.map((product) => product.sku));
+  const missingSamples = additionalSeedProducts.filter((product) => !existingSkus.has(product.sku));
+  if (missingSamples.length) {
+    parsed.products.push(...missingSamples.map((product) => ({ ...product })));
+    needsSeedUpdate = true;
+  }
+  const previousSampleImages = {
+    "VOLT-FR-090": ["assets/fridge.jpg", "assets/fridge-compact.jpg"],
+    "VOLT-TV-65Q": ["assets/tv.jpg", "assets/tv-qled.jpg"],
+    "VOLT-PH-14": ["assets/phone.jpg", "assets/iphone-14.jpg"],
+    "VOLT-LP-CHR14": ["assets/laptop.jpg", "assets/chromebook.jpg"]
+  };
+  parsed.products.forEach((product) => {
+    const images = previousSampleImages[product.sku];
+    if (images && product.image === images[0]) {
+      product.image = images[1];
+      needsSeedUpdate = true;
+    }
+  });
   return parsed;
 }
 
 let state;
 let storageReady = true;
+let needsSeedUpdate = false;
 try {
   state = readState();
 } catch (error) {
@@ -613,5 +640,7 @@ $("#import-data").addEventListener("change", (event) => {
   if (file) importBackup(file);
 });
 
-if (storageReady && !localStorage.getItem(STORAGE_KEY)) persist("Admin workspace ready. Data stays in this browser.");
+if (storageReady && (!localStorage.getItem(STORAGE_KEY) || needsSeedUpdate)) {
+  persist(needsSeedUpdate ? "Sample products added for testing." : "Admin workspace ready. Data stays in this browser.");
+}
 render();
